@@ -43,13 +43,45 @@ public class AlertArgumentsTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(4)]
-    public void Parse_QuantidadeErradaDeArgumentos_LancaExcecao(int count)
+    public void ParseQuantidadeErradaDeArgumentosExcecao(int count)
     {
         string[] args = Enumerable.Repeat("10", count).ToArray();
 
         Assert.Throws<ArgumentException>(() => AlertArguments.Parse(args));
     }
 
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData("22,67")]  
+    [InlineData("R$22.67")]
+    public void ParsePrecoDeVendaExcecao(string sellPrice)
+    {
+        var ex = Assert.Throws<ArgumentException>(
+            () => AlertArguments.Parse(new[] { "PETR4", sellPrice, "22.59" }));
 
+        Assert.Contains("preço de venda", ex.Message);
+        Assert.Contains("não é um número válido", ex.Message);
+    }
+
+    [Fact]
+    public void ParsePrecoDeCompraExcecao()
+    {
+        var ex = Assert.Throws<ArgumentException>(
+            () => AlertArguments.Parse(new[] { "PETR4", "22.67", "22,59" }));
+
+        Assert.Contains("preço de compra", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("22.59", "22.67")]
+    [InlineData("22.67", "22.67")]
+    public void ParseVendaMenorQCompraExcecao(string sellText, string buyText)
+    {
+        var ex = Assert.Throws<ArgumentException>(
+            () => AlertArguments.Parse(new[] { "PETR4", sellText, buyText }));
+
+        Assert.Contains("maior que o de compra", ex.Message);
+    }
     
 }
