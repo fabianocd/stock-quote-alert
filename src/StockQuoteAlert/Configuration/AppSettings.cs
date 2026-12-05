@@ -14,7 +14,7 @@ public class AppSettings
     public BrapiSettings Brapi { get; set; } = new();
     public MonitorSettings Monitor { get; set; } = new();
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow

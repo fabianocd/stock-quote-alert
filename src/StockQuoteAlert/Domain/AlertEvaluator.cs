@@ -2,8 +2,8 @@ namespace StockQuoteAlert.Domain;
 
 public class AlertEvaluator
 {
-    private readonly decimal _sellPrice;
-    private readonly decimal _buyPrice;
+    private decimal _sellPrice;
+    private decimal _buyPrice;
     private PriceZone _currentZone = PriceZone.Inside;
 
     public AlertEvaluator(decimal sellPrice, decimal buyPrice)
