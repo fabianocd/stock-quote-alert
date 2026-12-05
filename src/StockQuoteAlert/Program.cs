@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using StockQuoteAlert.Cli;
 using StockQuoteAlert.Configuration;
+using StockQuoteAlert.Quotes;
 
 AlertArguments arguments;
 try
@@ -42,6 +43,17 @@ if (errors.Count > 0)
     return 1;
 }
 
-Console.WriteLine(arguments);
-Console.WriteLine($"Configuração carregada. Intervalo: {settings.Monitor.IntervalSeconds}s");
+QuoteProvider quoteProvider = new BrapiQuoteProvider(settings.Brapi.Token);
+
+try
+{
+    decimal price = await quoteProvider.GetPrice(arguments.Ticker, CancellationToken.None);
+    Console.WriteLine($"{arguments.Ticker}: {price}");
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"Erro ao buscar a cotação: {ex.Message}");
+    return 1;
+}
+
 return 0;
