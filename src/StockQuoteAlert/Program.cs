@@ -4,6 +4,7 @@ using StockQuoteAlert.Configuration;
 using StockQuoteAlert.Quotes;
 using StockQuoteAlert.Domain;
 using StockQuoteAlert.Notifications;
+using StockQuoteAlert.Monitoring;
 
 AlertArguments arguments;
 try
@@ -48,23 +49,26 @@ if (errors.Count > 0)
 QuoteProvider quoteProvider = new BrapiQuoteProvider(settings.Brapi.Token);
 AlertNotifier notifier = new EmailAlertNotifier(settings.Smtp, settings.Email);
 AlertEvaluator evaluator = new AlertEvaluator(arguments.SellPrice, arguments.BuyPrice);
+QuoteLoop quoteLoop = new QuoteLoop(quoteProvider, notifier, evaluator, arguments.Ticker, settings.Monitor.IntervalSeconds);
+
+CancellationTokenSource cts = new CancellationTokenSource();
+Console.CancelKeyPress += (sender, e) =>
+{
+    e.Cancel = true;
+    cts.Cancel();
+};
+
+Console.WriteLine($"Monitorando {arguments.Ticker} a cada {settings.Monitor.IntervalSeconds} s " +
+    $"(venda acima de {arguments.SellPrice}, compra abaixo de {arguments.BuyPrice}). Ctrl+C para sair.");
 
 try
 {
-    decimal price = await quoteProvider.GetPrice(arguments.Ticker, CancellationToken.None);
-    Console.WriteLine($"{arguments.Ticker}: {price}");
-
-    AlertDecision decision = evaluator.Evaluate(price);
-    if (decision.Alert)
-    {
-        await notifier.SendAlert(arguments.Ticker, price, decision.Zone, CancellationToken.None);
-        Console.WriteLine($"E-mail de alerta enviado para {settings.Email.To}.");
-    }
+    await quoteLoop.Run(cts.Token);
 }
-catch (Exception ex)
+catch (OperationCanceledException)
 {
-    Console.Error.WriteLine($"Erro: {ex.Message}");
-    return 1;
+    // Ctrl+C: o encerramento é esperado, não é erro.
 }
 
+Console.WriteLine("Monitoramento encerrado.");
 return 0;
